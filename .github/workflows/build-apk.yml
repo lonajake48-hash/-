@@ -1,0 +1,27 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          ZIP=$(ls *.zip | head -1)
+          unzip -q -o "$ZIP"
+          DIR=$(dirname "$(find . -maxdepth 2 -name settings.gradle.kts | head -1)")
+          echo "DIR=${DIR:-.}" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.2'
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+        working-directory: ${{ env.DIR }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CHRONO-01-apk
+          path: ${{ env.DIR }}/app/build/outputs/apk/debug/app-debug.apk
